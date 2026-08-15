@@ -1,6 +1,9 @@
 import type { LlamaSlot, LlamaTelemetry } from "../domain/types.js";
 
 const empty: LlamaTelemetry = {
+  baseUrl: "",
+  processRunning: false,
+  processPids: [],
   reachable: false,
   healthy: false,
   healthStatus: null,
@@ -102,21 +105,25 @@ async function json(response: Response | null): Promise<unknown> {
 }
 
 export async function collectLlama(baseUrl: string): Promise<LlamaTelemetry> {
-  const [healthResult, metricsResult, slotsResult, propsResult] =
+  const [healthResult, metricsResult, slotsResult, propsResult, modelsResult] =
     await Promise.all([
       fetchWithTimeout(`${baseUrl}/health`, "application/json"),
       fetchWithTimeout(`${baseUrl}/metrics`, "text/plain"),
       fetchWithTimeout(`${baseUrl}/slots`, "application/json"),
       fetchWithTimeout(`${baseUrl}/props`, "application/json"),
+      fetchWithTimeout(`${baseUrl}/v1/models`, "application/json"),
     ]);
   const health = healthResult.response;
   const metricsResponse = metricsResult.response;
   const slotsResponse = slotsResult.response;
   const propsResponse = propsResult.response;
+  const modelsResponse = modelsResult.response;
   const metrics = metricsResponse?.ok
     ? parsePrometheus(await metricsResponse.text())
     : {};
   const props = record(await json(propsResponse));
+  const models = record(await json(modelsResponse));
+  const firstModel = Array.isArray(models.data) ? record(models.data[0]) : {};
   const defaults = record(props.default_generation_settings);
   const params = record(defaults.params);
   const defaultKeys = [
@@ -133,16 +140,32 @@ export async function collectLlama(baseUrl: string): Promise<LlamaTelemetry> {
       .filter((k) => params[k] !== undefined)
       .map((k) => [k, params[k] as number | boolean | string | null]),
   );
+  const telemetryHealthy =
+    metricsResponse?.ok === true ||
+    slotsResponse?.ok === true ||
+    propsResponse?.ok === true ||
+    modelsResponse?.ok === true;
   return {
     ...empty,
-    reachable: health !== null,
-    healthy: health?.ok === true,
+    baseUrl,
+    reachable:
+      health !== null ||
+      metricsResponse !== null ||
+      slotsResponse !== null ||
+      propsResponse !== null ||
+      modelsResponse !== null,
+    healthy:
+      health !== null && health.status !== 404 ? health.ok : telemetryHealthy,
     healthStatus: health?.status ?? null,
     healthLatencyMs: healthResult.latencyMs,
     metricsAvailable: Object.keys(metrics).length > 0,
     modelPath: typeof props.model_path === "string" ? props.model_path : null,
     modelAlias:
-      typeof props.model_alias === "string" ? props.model_alias : null,
+      typeof props.model_alias === "string"
+        ? props.model_alias
+        : typeof firstModel.id === "string"
+          ? firstModel.id
+          : null,
     buildInfo: typeof props.build_info === "string" ? props.build_info : null,
     totalSlots: finite(props.total_slots),
     contextSize: finite(defaults.n_ctx),

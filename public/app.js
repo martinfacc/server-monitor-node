@@ -46,7 +46,9 @@ function renderSystem(sample) {
     ? "ONLINE"
     : sample.llama.reachable
       ? "DEGRADADO"
-      : "OFFLINE";
+      : sample.llama.processRunning
+        ? "SIN API"
+        : "OFFLINE";
   $("#llama").style.color = sample.llama.healthy
     ? "var(--green)"
     : sample.llama.reachable
@@ -54,7 +56,9 @@ function renderSystem(sample) {
       : "var(--red)";
   $("#llamaDetail").textContent = sample.llama.reachable
     ? `HTTP ${sample.llama.healthStatus} · ${sample.llama.healthLatencyMs} ms`
-    : "Servidor no disponible";
+    : sample.llama.processRunning
+      ? `Proceso PID ${sample.llama.processPids.join(", ")} · revise el endpoint`
+      : "Servidor no disponible";
   $("#uptime").textContent = duration(sample.host.uptimeSeconds);
   $("#hostname").textContent = sample.host.name;
   $("#gpuCount").textContent = `${sample.gpus.length} GPU detectadas`;
@@ -98,6 +102,7 @@ function renderInference(llama) {
   $("#queue").textContent = `${llama.requestsDeferred ?? 0} en cola`;
   $("#model").textContent = llama.modelAlias || llama.modelPath || "Sin modelo";
   $("#build").textContent = llama.buildInfo || "";
+  $("#llamaEndpoint").textContent = llama.baseUrl || "Endpoint desconocido";
   $("#slotSummary").textContent =
     `${llama.slots.filter((slot) => slot.processing).length} activos / ${llama.totalSlots ?? llama.slots.length} totales`;
   $("#slots").innerHTML = llama.slots.length
@@ -151,7 +156,7 @@ async function loadIncidents() {
     ? incidents
         .map(
           (item) =>
-            `<article class="feed-item"><span class="time">${new Date(item.started_at).toLocaleString()}</span><span class="badge ${item.severity}">${escapeHtml(item.status)}</span><div><b>${escapeHtml(item.title)}</b><p>Causa: ${escapeHtml(item.reason || "Sin determinar")} · Resolución: ${escapeHtml(item.resolution || "Pendiente")}</p></div>${item.status !== "resolved" ? `<button data-resolve="${item.id}">Resolver</button>` : ""}</article>`,
+            `<article class="feed-item"><span class="time">${new Date(item.started_at).toLocaleString()}</span><span class="badge ${item.severity}">${escapeHtml(item.status)}</span><div><b>${escapeHtml(item.title)}</b><p>Causa: ${escapeHtml(item.reason || "Sin determinar")} · Resolución: ${escapeHtml(item.resolution || "Pendiente")}</p></div><div class="actions"><button data-snapshot="${item.id}">Ver estado previo</button>${item.status !== "resolved" ? `<button data-resolve="${item.id}">Resolver</button>` : ""}</div></article>`,
         )
         .join("")
     : '<article class="panel">No hay incidentes.</article>';
@@ -159,6 +164,26 @@ async function loadIncidents() {
     (button) =>
       (button.onclick = () => resolveIncident(button.dataset.resolve)),
   );
+  $$("[data-snapshot]").forEach(
+    (button) =>
+      (button.onclick = () => {
+        const item = incidents.find(
+          (candidate) => String(candidate.id) === button.dataset.snapshot,
+        );
+        if (item) showSnapshot(item.snapshot, item.title);
+      }),
+  );
+}
+
+function showSnapshot(sample, title = "Estado guardado") {
+  if (!sample?.recordedAt) {
+    alert("Este incidente no tiene un estado previo guardado.");
+    return;
+  }
+  $("#snapshotTitle").textContent = title;
+  $("#snapshotTime").textContent = new Date(sample.recordedAt).toLocaleString();
+  $("#snapshotBody").textContent = JSON.stringify(sample, null, 2);
+  $("#snapshotDialog").showModal();
 }
 async function resolveIncident(id) {
   const resolution = prompt("Resolución aplicada:");
@@ -195,6 +220,7 @@ $$(".tab").forEach(
 const dialog = $("#incidentDialog");
 $("#newIncident").onclick = () => dialog.showModal();
 $("[data-close]").onclick = () => dialog.close();
+$("[data-close-snapshot]").onclick = () => $("#snapshotDialog").close();
 $("#refreshEvents").onclick = loadEvents;
 $("#refreshLogs").onclick = loadLogs;
 $("#incidentForm").onsubmit = async (event) => {

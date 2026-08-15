@@ -48,4 +48,24 @@ describe("llama.cpp telemetry", () => {
     expect(telemetry.healthStatus).toBe(503);
     expect(telemetry.healthLatencyMs).toBeTypeOf("number");
   });
+  it("detecta llama.cpp aunque /health no esté habilitado", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (url: string) => {
+        if (url.endsWith("/v1/models"))
+          return new Response(
+            JSON.stringify({ data: [{ id: "modelo.gguf" }] }),
+            {
+              status: 200,
+              headers: { "content-type": "application/json" },
+            },
+          );
+        return new Response("not found", { status: 404 });
+      }),
+    );
+    const telemetry = await collectLlama("http://127.0.0.1:8080");
+    expect(telemetry.reachable).toBe(true);
+    expect(telemetry.healthy).toBe(true);
+    expect(telemetry.modelAlias).toBe("modelo.gguf");
+  });
 });

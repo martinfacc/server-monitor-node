@@ -264,6 +264,15 @@ button {
 .feed-item p {
   margin: 5px 0;
 }
+.actions {
+  display: flex;
+  gap: 8px;
+}
+.endpoint {
+  color: var(--muted);
+  font: 12px Consolas;
+  margin: -6px 0 18px;
+}
 .time {
   font: 11px Consolas;
   color: var(--muted);
@@ -307,6 +316,16 @@ form {
   display: flex;
   flex-direction: column;
   gap: 15px;
+}
+.snapshot-dialog {
+  width: min(900px, 94vw);
+}
+.snapshot-content {
+  padding: 24px;
+}
+.snapshot-content pre {
+  min-height: 280px;
+  max-height: 65vh;
 }
 .dialog-title {
   display: flex;

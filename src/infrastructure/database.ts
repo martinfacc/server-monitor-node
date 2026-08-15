@@ -26,7 +26,10 @@ export class SentinelDatabase {
     mkdirSync(dirname(path), { recursive: true });
     this.db = new DatabaseConstructor(path);
     this.db.pragma("journal_mode = WAL");
-    this.db.pragma("synchronous = NORMAL");
+    // Prioriza la última muestra confirmada frente al rendimiento: debe sobrevivir
+    // a una pérdida repentina de energía para funcionar como caja negra.
+    this.db.pragma("synchronous = FULL");
+    this.db.pragma("busy_timeout = 5000");
     this.db.pragma("foreign_keys = ON");
     this.migrate();
   }

@@ -37,6 +37,9 @@ function sample(temperatureC: number): SystemSample {
     gpus: [],
     processes: [],
     llama: {
+      baseUrl: "http://127.0.0.1:8080",
+      processRunning: false,
+      processPids: [],
       reachable: false,
       healthy: false,
       healthStatus: null,

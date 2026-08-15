@@ -31,6 +31,11 @@ export async function collectSystem(config: Config): Promise<SystemSample> {
     collectLlama(config.llamaBaseUrl),
   ]);
   const uptime = si.time().uptime;
+  const llamaProcesses = processes.list.filter((process) =>
+    config.llamaProcessNames.some((name) =>
+      normalizeProcessName(process.name).includes(normalizeProcessName(name)),
+    ),
+  );
   return {
     recordedAt: new Date().toISOString(),
     host: {
@@ -81,8 +86,8 @@ export async function collectSystem(config: Config): Promise<SystemSample> {
     gpus,
     processes: processes.list
       .sort((a, b) => {
-        const aLlama = config.llamaProcessNames.includes(a.name.toLowerCase());
-        const bLlama = config.llamaProcessNames.includes(b.name.toLowerCase());
+        const aLlama = llamaProcesses.includes(a);
+        const bLlama = llamaProcesses.includes(b);
         return (
           Number(bLlama) - Number(aLlama) || b.cpu + b.mem - (a.cpu + a.mem)
         );
@@ -96,6 +101,14 @@ export async function collectSystem(config: Config): Promise<SystemSample> {
         // Los argumentos suelen contener claves o tokens; nunca se persisten.
         command: x.name,
       })),
-    llama,
+    llama: {
+      ...llama,
+      processRunning: llamaProcesses.length > 0,
+      processPids: llamaProcesses.map((process) => process.pid),
+    },
   };
+}
+
+function normalizeProcessName(value: string): string {
+  return value.toLowerCase().replace(/\.exe$/, "");
 }

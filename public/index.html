@@ -69,6 +69,7 @@
           </div>
           <span id="build"></span>
         </div>
+        <p id="llamaEndpoint" class="endpoint">Endpoint desconocido</p>
         <div class="summary">
           <article>
             <label>Tokens salida</label><strong id="generated">—</strong
@@ -168,6 +169,23 @@
         <p>El último snapshot completo se adjuntará automáticamente.</p>
         <button class="primary" type="submit">Guardar incidente</button>
       </form>
+    </dialog>
+    <dialog id="snapshotDialog" class="snapshot-dialog">
+      <div class="snapshot-content">
+        <div class="dialog-title">
+          <div>
+            <h2 id="snapshotTitle">Estado guardado</h2>
+            <small id="snapshotTime"></small>
+          </div>
+          <button type="button" data-close-snapshot aria-label="Cerrar">
+            ×
+          </button>
+        </div>
+        <p>
+          Esta es la última telemetría persistida antes del incidente o apagado.
+        </p>
+        <pre id="snapshotBody"></pre>
+      </div>
     </dialog>
   </body>
 </html>

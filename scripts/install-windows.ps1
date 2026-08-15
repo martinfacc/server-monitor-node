@@ -8,4 +8,5 @@ if ($NodeMajor -lt 20 -or $NodeMajor -ge 24) {
 npm ci
 npm run build
 if (-not (Test-Path ".env")) { Copy-Item ".env.example" ".env" }
-Write-Host "Instalado. Ejecute scripts\start-windows.ps1"
+& "$PSScriptRoot\register-windows-task.ps1"
+Write-Host "Instalado y configurado para iniciar automáticamente al entrar en Windows."

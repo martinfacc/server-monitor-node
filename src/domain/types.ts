@@ -37,6 +37,9 @@ export interface LlamaSlot {
 }
 
 export interface LlamaTelemetry {
+  baseUrl: string;
+  processRunning: boolean;
+  processPids: number[];
   reachable: boolean;
   healthy: boolean;
   healthStatus: number | null;
