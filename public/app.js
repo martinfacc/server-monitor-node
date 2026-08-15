@@ -154,10 +154,12 @@ async function loadIncidents() {
   const incidents = await api("/api/incidents");
   $("#incidentList").innerHTML = incidents.length
     ? incidents
-        .map(
-          (item) =>
-            `<article class="feed-item"><span class="time">${new Date(item.started_at).toLocaleString()}</span><span class="badge ${item.severity}">${escapeHtml(item.status)}</span><div><b>${escapeHtml(item.title)}</b><p>Causa: ${escapeHtml(item.reason || "Sin determinar")} · Resolución: ${escapeHtml(item.resolution || "Pendiente")}</p></div><div class="actions"><button data-snapshot="${item.id}">Ver estado previo</button>${item.status !== "resolved" ? `<button data-resolve="${item.id}">Resolver</button>` : ""}</div></article>`,
-        )
+        .map((item) => {
+          const outage = item.title.startsWith("Apagado o reinicio")
+            ? ` · Sin telemetría durante ${elapsed(item.started_at, item.created_at)}`
+            : "";
+          return `<article class="feed-item"><span class="time">${new Date(item.started_at).toLocaleString()}</span><span class="badge ${item.severity}">${escapeHtml(item.status)}</span><div><b>${escapeHtml(item.title)}</b><p>Causa: ${escapeHtml(item.reason || "Sin determinar")} · Resolución: ${escapeHtml(item.resolution || "Pendiente")}${outage}</p></div><div class="actions"><button data-snapshot="${item.id}">Analizar estado previo</button>${item.status !== "resolved" ? `<button data-resolve="${item.id}">Resolver</button>` : ""}</div></article>`;
+        })
         .join("")
     : '<article class="panel">No hay incidentes.</article>';
   $$("[data-resolve]").forEach(
@@ -170,18 +172,77 @@ async function loadIncidents() {
         const item = incidents.find(
           (candidate) => String(candidate.id) === button.dataset.snapshot,
         );
-        if (item) showSnapshot(item.snapshot, item.title);
+        if (item) showSnapshot(item.id, item.title);
       }),
   );
 }
 
-function showSnapshot(sample, title = "Estado guardado") {
+function elapsed(from, to) {
+  const seconds = Math.max(0, (Date.parse(to) - Date.parse(from)) / 1000);
+  if (seconds < 60) return `${Math.round(seconds)} s`;
+  if (seconds < 3600) return `${Math.round(seconds / 60)} min`;
+  return `${(seconds / 3600).toFixed(1)} h`;
+}
+
+async function showSnapshot(id, title = "Estado guardado") {
+  const evidence = await api(`/api/incidents/${id}/evidence`);
+  const sample = evidence.latest;
   if (!sample?.recordedAt) {
     alert("Este incidente no tiene un estado previo guardado.");
     return;
   }
   $("#snapshotTitle").textContent = title;
   $("#snapshotTime").textContent = new Date(sample.recordedAt).toLocaleString();
+  const maxGpuTemp = sample.gpus
+    .map((gpu) => gpu.temperatureC)
+    .filter((value) => value != null)
+    .reduce((max, value) => Math.max(max, value), 0);
+  const maxDisk = sample.disks.reduce(
+    (max, disk) => Math.max(max, disk.percent),
+    0,
+  );
+  $("#snapshotSummary").innerHTML = [
+    [
+      "CPU",
+      percent(sample.cpu.percent),
+      `${sample.cpu.temperatureC ?? "—"} °C`,
+    ],
+    [
+      "RAM",
+      percent(sample.memory.percent),
+      bytes(sample.memory.availableBytes) + " libres",
+    ],
+    [
+      "GPU máx.",
+      maxGpuTemp ? `${maxGpuTemp} °C` : "—",
+      `${sample.gpus.length} detectadas`,
+    ],
+    [
+      "Disco máx.",
+      percent(maxDisk),
+      `${sample.processes.length} procesos guardados`,
+    ],
+  ]
+    .map(
+      ([label, value, detail]) =>
+        `<article><label>${label}</label><strong>${value}</strong><small>${detail}</small></article>`,
+    )
+    .join("");
+  $("#snapshotTimeline").innerHTML = evidence.timeline
+    .map((point) => {
+      const gpuTemp = point.gpus
+        .map((gpu) => gpu.temperatureC)
+        .filter((value) => value != null)
+        .reduce((max, value) => Math.max(max, value), 0);
+      const disk = point.disks.reduce(
+        (max, item) => Math.max(max, item.percent),
+        0,
+      );
+      return `<tr><td>${new Date(point.recordedAt).toLocaleTimeString()}</td><td>${percent(point.cpu.percent)}</td><td>${point.cpu.temperatureC ?? "—"} °C</td><td>${percent(point.memory.percent)}</td><td>${gpuTemp || "—"} °C</td><td>${percent(disk)}</td></tr>`;
+    })
+    .join("");
+  $("#snapshotCount").textContent =
+    `${evidence.timeline.length} muestras previas conservadas permanentemente`;
   $("#snapshotBody").textContent = JSON.stringify(sample, null, 2);
   $("#snapshotDialog").showModal();
 }

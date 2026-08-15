@@ -121,7 +121,7 @@ export function buildServer(config: Config, database: SentinelDatabase) {
       return reply
         .code(400)
         .send({ error: "invalid_incident", issues: parsed.error.issues });
-    const id = database.addIncident(parsed.data, database.latestSample());
+    const id = database.addIncident(parsed.data, database.captureEvidence());
     return reply.code(201).send({ id });
   });
   app.patch<{ Params: { id: string } }>(
@@ -135,6 +135,14 @@ export function buildServer(config: Config, database: SentinelDatabase) {
       if (!database.updateIncident(Number(request.params.id), parsed.data))
         return reply.code(404).send({ error: "not_found" });
       return { ok: true };
+    },
+  );
+  app.get<{ Params: { id: string } }>(
+    "/api/incidents/:id/evidence",
+    async (request, reply) => {
+      const evidence = database.incidentEvidence(Number(request.params.id));
+      if (!evidence) return reply.code(404).send({ error: "not_found" });
+      return evidence;
     },
   );
   app.get<{ Querystring: { lines?: string } }>(

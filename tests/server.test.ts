@@ -58,4 +58,26 @@ describe("frontera HTTP", () => {
     expect(response.json()).toEqual({ ok: false, latestSample: null });
     await server.close();
   });
+
+  it("expone la evidencia permanente de un incidente", async () => {
+    const evidence = {
+      capturedAt: "2026-01-01T00:15:00.000Z",
+      latest: null,
+      timeline: [],
+    };
+    const database = {
+      latestSample: () => null,
+      events: () => [],
+      incidents: () => [],
+      incidentEvidence: (id: number) => (id === 7 ? evidence : null),
+    };
+    const server = buildServer(loadConfig({}), database as never);
+    const response = await server.inject({
+      method: "GET",
+      url: "/api/incidents/7/evidence",
+    });
+    expect(response.statusCode).toBe(200);
+    expect(response.json()).toEqual(evidence);
+    await server.close();
+  });
 });

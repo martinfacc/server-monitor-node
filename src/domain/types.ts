@@ -127,6 +127,12 @@ export interface IncidentInput {
   notes: string;
 }
 
+export interface IncidentEvidence {
+  capturedAt: string;
+  latest: SystemSample | null;
+  timeline: SystemSample[];
+}
+
 export type IncidentPatch = {
   [K in keyof IncidentInput]?: IncidentInput[K] | undefined;
 };

@@ -112,7 +112,7 @@
         <div class="title">
           <div>
             <h2>INCIDENTES PERMANENTES</h2>
-            <span>Causa raíz, resolución y snapshot adjunto</span>
+            <span>Secuencia previa al corte y evidencia permanente</span>
           </div>
           <button id="newIncident" class="primary">+ Registrar</button>
         </div>
@@ -181,10 +181,27 @@
             ×
           </button>
         </div>
-        <p>
-          Esta es la última telemetría persistida antes del incidente o apagado.
-        </p>
-        <pre id="snapshotBody"></pre>
+        <p id="snapshotCount"></p>
+        <div id="snapshotSummary" class="summary snapshot-summary"></div>
+        <div class="snapshot-table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Hora</th>
+                <th>CPU</th>
+                <th>Temp. CPU</th>
+                <th>RAM</th>
+                <th>Temp. GPU</th>
+                <th>Disco</th>
+              </tr>
+            </thead>
+            <tbody id="snapshotTimeline"></tbody>
+          </table>
+        </div>
+        <details>
+          <summary>Ver última muestra completa</summary>
+          <pre id="snapshotBody"></pre>
+        </details>
       </div>
     </dialog>
   </body>

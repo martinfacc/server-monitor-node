@@ -93,7 +93,7 @@ export class MonitorService {
         resolution: "",
         notes: "Generado automáticamente por una marca de ejecución pendiente.",
       },
-      this.database.latestSample(),
+      this.database.captureEvidence(previous.lastSeen, 15),
       eventId,
     );
   }

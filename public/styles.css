@@ -327,6 +327,46 @@ form {
   min-height: 280px;
   max-height: 65vh;
 }
+.snapshot-summary {
+  margin: 18px 0;
+}
+.snapshot-summary strong {
+  font-size: 25px;
+}
+.snapshot-table-wrap {
+  max-height: 42vh;
+  overflow: auto;
+  border: 1px solid var(--line);
+}
+table {
+  width: 100%;
+  border-collapse: collapse;
+  font: 12px Consolas;
+}
+th,
+td {
+  padding: 9px 12px;
+  text-align: right;
+  border-bottom: 1px solid var(--line);
+  white-space: nowrap;
+}
+th:first-child,
+td:first-child {
+  text-align: left;
+}
+th {
+  position: sticky;
+  top: 0;
+  background: var(--surface2);
+  color: var(--muted);
+}
+details {
+  margin-top: 16px;
+}
+summary {
+  cursor: pointer;
+  color: var(--muted);
+}
 .dialog-title {
   display: flex;
   align-items: center;

@@ -3,6 +3,7 @@ import { mkdirSync } from "node:fs";
 import { dirname } from "node:path";
 import type {
   EventInput,
+  IncidentEvidence,
   IncidentInput,
   IncidentPatch,
   SystemSample,
@@ -81,6 +82,29 @@ export class SentinelDatabase {
         .all(since, limit) as { payload: string }[]
     ).map((x) => parseJson(x.payload));
   }
+  captureEvidence(
+    until = new Date().toISOString(),
+    minutes = 15,
+  ): IncidentEvidence {
+    const since = new Date(Date.parse(until) - minutes * 60_000).toISOString();
+    const rows = this.db
+      .prepare(
+        `SELECT payload FROM (
+           SELECT id, recorded_at, payload
+           FROM samples
+           WHERE recorded_at BETWEEN ? AND ?
+           ORDER BY recorded_at DESC, id DESC
+           LIMIT 1000
+         ) ORDER BY recorded_at ASC, id ASC`,
+      )
+      .all(since, until) as { payload: string }[];
+    const timeline = rows.map((row) => parseJson<SystemSample>(row.payload));
+    return {
+      capturedAt: new Date().toISOString(),
+      latest: timeline.at(-1) ?? null,
+      timeline,
+    };
+  }
   addEvent(event: EventInput): number {
     const result = this.db
       .prepare(
@@ -105,7 +129,7 @@ export class SentinelDatabase {
   }
   addIncident(
     input: IncidentInput,
-    snapshot: SystemSample | null,
+    snapshot: IncidentEvidence,
     eventId: number | null = null,
   ): number {
     const now = new Date().toISOString();
@@ -125,7 +149,7 @@ export class SentinelDatabase {
         input.resolution,
         input.notes,
         eventId,
-        JSON.stringify(snapshot ?? {}),
+        JSON.stringify(snapshot),
       );
     return Number(r.lastInsertRowid);
   }
@@ -157,11 +181,25 @@ export class SentinelDatabase {
     return result.changes > 0;
   }
   incidents(limit = 250) {
-    return (
-      this.db
-        .prepare("SELECT * FROM incidents ORDER BY created_at DESC LIMIT ?")
-        .all(limit) as Record<string, unknown>[]
-    ).map((x) => ({ ...x, snapshot: parseJson(String(x.snapshot)) }));
+    return this.db
+      .prepare(
+        `SELECT id, created_at, updated_at, started_at, ended_at, title,
+                  severity, status, reason, resolution, notes, event_id,
+                  CASE WHEN snapshot != '{}' THEN 1 ELSE 0 END AS has_snapshot
+           FROM incidents ORDER BY created_at DESC LIMIT ?`,
+      )
+      .all(limit) as Record<string, unknown>[];
+  }
+  incidentEvidence(id: number): IncidentEvidence | null {
+    const row = this.db
+      .prepare("SELECT snapshot FROM incidents WHERE id=?")
+      .get(id) as { snapshot: string } | undefined;
+    if (!row) return null;
+    const value = parseJson<IncidentEvidence | SystemSample>(row.snapshot);
+    if ("timeline" in value) return value;
+    if ("recordedAt" in value)
+      return { capturedAt: value.recordedAt, latest: value, timeline: [value] };
+    return { capturedAt: new Date().toISOString(), latest: null, timeline: [] };
   }
   cleanup(metricHours: number, eventDays: number) {
     const metric = new Date(Date.now() - metricHours * 3600000).toISOString();

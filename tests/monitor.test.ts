@@ -23,6 +23,11 @@ function database() {
     addEvent: vi.fn(() => 1),
     addIncident: vi.fn(),
     latestSample: vi.fn(() => null),
+    captureEvidence: vi.fn(() => ({
+      capturedAt: new Date().toISOString(),
+      latest: null,
+      timeline: [],
+    })),
     cleanup: vi.fn(),
   };
 }
@@ -64,6 +69,10 @@ describe("ciclo de vida del monitor", () => {
     const monitor = new MonitorService(value.config, value.database as never);
     await monitor.start();
     expect(value.database.addIncident).toHaveBeenCalledOnce();
+    expect(value.database.captureEvidence).toHaveBeenCalledWith(
+      "2026-01-01T00:00:00.000Z",
+      15,
+    );
     expect(
       JSON.parse(await readFile(value.config.markerPath, "utf8")).pid,
     ).toBe(process.pid);
