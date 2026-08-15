@@ -1,0 +1,173 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="color-scheme" content="dark" />
+    <title>Sentinel Node</title>
+    <link rel="stylesheet" href="/styles.css" />
+    <script type="module" src="/app.js"></script>
+  </head>
+  <body>
+    <header>
+      <div>
+        <span class="kicker">SENTINEL / NODE</span>
+        <h1>Caja negra <em>local</em></h1>
+      </div>
+      <div id="connection" class="connection waiting">
+        <i></i><span>Conectando</span>
+      </div>
+    </header>
+    <nav aria-label="Secciones">
+      <button class="tab active" data-view="overview">Sistema</button
+      ><button class="tab" data-view="inference">Inferencia</button
+      ><button class="tab" data-view="events">Eventos</button
+      ><button class="tab" data-view="incidents">Incidentes</button
+      ><button class="tab" data-view="logs">Logs</button>
+    </nav>
+    <main>
+      <section id="overview" class="view active">
+        <div class="summary">
+          <article>
+            <label>CPU</label><strong id="cpu">—</strong
+            ><small id="cpuDetail">—</small>
+          </article>
+          <article>
+            <label>Memoria</label><strong id="memory">—</strong
+            ><small id="memoryDetail">—</small>
+          </article>
+          <article>
+            <label>llama.cpp</label><strong id="llama">—</strong
+            ><small id="llamaDetail">—</small>
+          </article>
+          <article>
+            <label>Uptime</label><strong id="uptime">—</strong
+            ><small id="hostname">—</small>
+          </article>
+        </div>
+        <div class="title">
+          <h2>GPU ARRAY</h2>
+          <span id="gpuCount">Detectando</span>
+        </div>
+        <div id="gpus" class="gpu-grid"></div>
+        <div class="columns">
+          <article class="panel">
+            <h2>Almacenamiento</h2>
+            <div id="disks"></div>
+          </article>
+          <article class="panel">
+            <h2>Procesos destacados</h2>
+            <div id="processes"></div>
+          </article>
+        </div>
+      </section>
+      <section id="inference" class="view">
+        <div class="title">
+          <div>
+            <h2>TELEMETRÍA LLAMA.CPP</h2>
+            <span id="model">Sin modelo</span>
+          </div>
+          <span id="build"></span>
+        </div>
+        <div class="summary">
+          <article>
+            <label>Tokens salida</label><strong id="generated">—</strong
+            ><small>Acumulados</small>
+          </article>
+          <article>
+            <label>Velocidad</label><strong id="generationSpeed">—</strong
+            ><small>tokens / segundo</small>
+          </article>
+          <article>
+            <label>Tokens entrada</label><strong id="promptTokens">—</strong
+            ><small id="promptSpeed">—</small>
+          </article>
+          <article>
+            <label>Solicitudes</label><strong id="requests">—</strong
+            ><small id="queue">—</small>
+          </article>
+        </div>
+        <div class="title">
+          <h2>CONTEXTO Y SLOTS</h2>
+          <span id="slotSummary">—</span>
+        </div>
+        <div id="slots" class="slot-grid"></div>
+        <article class="panel parameter-panel">
+          <h2>Parámetros predeterminados</h2>
+          <div id="parameters"></div>
+        </article>
+      </section>
+      <section id="events" class="view">
+        <div class="title">
+          <div>
+            <h2>EVENTOS ROTATIVOS</h2>
+            <span>Alertas automáticas y fallos de captura</span>
+          </div>
+          <button id="refreshEvents">Actualizar</button>
+        </div>
+        <div id="eventList" class="feed"></div>
+      </section>
+      <section id="incidents" class="view">
+        <div class="title">
+          <div>
+            <h2>INCIDENTES PERMANENTES</h2>
+            <span>Causa raíz, resolución y snapshot adjunto</span>
+          </div>
+          <button id="newIncident" class="primary">+ Registrar</button>
+        </div>
+        <div id="incidentList" class="feed"></div>
+      </section>
+      <section id="logs" class="view">
+        <div class="title">
+          <h2>LLAMA.CPP LOG TAIL</h2>
+          <button id="refreshLogs">Actualizar</button>
+        </div>
+        <pre id="logBox">Configure SENTINEL_LLAMA_LOG_PATH.</pre>
+      </section>
+    </main>
+    <dialog id="incidentDialog">
+      <form id="incidentForm">
+        <div class="dialog-title">
+          <h2>Registrar incidente</h2>
+          <button type="button" data-close aria-label="Cerrar">×</button>
+        </div>
+        <label
+          >Título<input name="title" required minlength="3" maxlength="160"
+        /></label>
+        <div class="form-row">
+          <label
+            >Severidad<select name="severity">
+              <option value="warning">Advertencia</option>
+              <option value="critical">Crítico</option>
+              <option value="info">Información</option>
+            </select></label
+          ><label
+            >Estado<select name="status">
+              <option value="open">Abierto</option>
+              <option value="investigating">Investigando</option>
+              <option value="resolved">Resuelto</option>
+            </select></label
+          >
+        </div>
+        <label
+          >Causa<textarea
+            name="reason"
+            placeholder="Qué originó el problema"
+          ></textarea></label
+        ><label
+          >Resolución<textarea
+            name="resolution"
+            placeholder="Qué se hizo"
+          ></textarea></label
+        ><label
+          >Notas<textarea
+            name="notes"
+            placeholder="Modelo, carga, cambios recientes..."
+          ></textarea>
+        </label>
+        <p>El último snapshot completo se adjuntará automáticamente.</p>
+        <button class="primary" type="submit">Guardar incidente</button>
+      </form>
+    </dialog>
+  </body>
+</html>

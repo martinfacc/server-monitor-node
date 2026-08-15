@@ -1,0 +1,14 @@
+[Unit]
+Description=Sentinel Local Node server monitor
+After=network.target
+[Service]
+Type=simple
+User=CHANGE_ME
+WorkingDirectory=/opt/server-monitor-node
+ExecStart=/usr/bin/node /opt/server-monitor-node/dist/index.js
+Restart=always
+RestartSec=5
+Environment=NODE_ENV=production
+[Install]
+WantedBy=multi-user.target
+
