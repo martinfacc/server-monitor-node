@@ -42,10 +42,16 @@ function renderSystem(sample) {
   $("#memory").textContent = percent(sample.memory.percent);
   $("#memoryDetail").textContent =
     `${bytes(sample.memory.usedBytes)} / ${bytes(sample.memory.totalBytes)}`;
-  $("#llama").textContent = sample.llama.reachable ? "ONLINE" : "OFFLINE";
-  $("#llama").style.color = sample.llama.reachable
+  $("#llama").textContent = sample.llama.healthy
+    ? "ONLINE"
+    : sample.llama.reachable
+      ? "DEGRADADO"
+      : "OFFLINE";
+  $("#llama").style.color = sample.llama.healthy
     ? "var(--green)"
-    : "var(--red)";
+    : sample.llama.reachable
+      ? "var(--amber)"
+      : "var(--red)";
   $("#llamaDetail").textContent = sample.llama.reachable
     ? `HTTP ${sample.llama.healthStatus} · ${sample.llama.healthLatencyMs} ms`
     : "Servidor no disponible";

@@ -1,10 +1,12 @@
 import type { Config } from "../config.js";
 import type { EventInput, SystemSample } from "./types.js";
 export class AlertDetector {
-  private active = new Set<string>();
+  private active = new Map<string, "warning" | "critical">();
   constructor(private readonly config: Config) {}
   evaluate(sample: SystemSample): EventInput[] {
-    const findings: Array<EventInput & { code: string }> = [];
+    const findings: Array<
+      Omit<EventInput, "severity"> & { severity: "warning" | "critical" }
+    > = [];
     const add = (
       code: string,
       severity: "warning" | "critical",
@@ -52,8 +54,12 @@ export class AlertDetector {
           `Disco ${disk.mount} al ${disk.percent.toFixed(1)}%`,
           disk,
         );
-    const current = new Set(findings.map((x) => x.code));
-    const fresh = findings.filter((x) => !this.active.has(x.code));
+    const current = new Map(findings.map((x) => [x.code, x.severity]));
+    const fresh = findings.filter(
+      (x) =>
+        !this.active.has(x.code) ||
+        (this.active.get(x.code) === "warning" && x.severity === "critical"),
+    );
     this.active = current;
     return fresh;
   }

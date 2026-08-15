@@ -25,6 +25,16 @@ process.on("uncaughtException", (error) => {
   server.log.fatal(error);
   void shutdown("uncaughtException").finally(() => process.exit(1));
 });
-process.on("unhandledRejection", (error) => server.log.error(error));
-await monitor.start();
-await server.listen({ host: config.host, port: config.port });
+process.on("unhandledRejection", (error) => {
+  server.log.fatal(error);
+  void shutdown("unhandledRejection").finally(() => process.exit(1));
+});
+
+try {
+  await server.listen({ host: config.host, port: config.port });
+  await monitor.start();
+} catch (error) {
+  server.log.fatal(error, "No se pudo iniciar Sentinel");
+  await shutdown("startupFailure");
+  process.exitCode = 1;
+}

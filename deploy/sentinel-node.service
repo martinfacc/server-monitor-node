@@ -9,6 +9,10 @@ ExecStart=/usr/bin/node /opt/server-monitor-node/dist/index.js
 Restart=always
 RestartSec=5
 Environment=NODE_ENV=production
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+ReadWritePaths=/opt/server-monitor-node/data
 [Install]
 WantedBy=multi-user.target
-

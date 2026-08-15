@@ -80,14 +80,21 @@ export async function collectSystem(config: Config): Promise<SystemSample> {
     })),
     gpus,
     processes: processes.list
-      .sort((a, b) => b.cpu + b.mem - (a.cpu + a.mem))
+      .sort((a, b) => {
+        const aLlama = config.llamaProcessNames.includes(a.name.toLowerCase());
+        const bLlama = config.llamaProcessNames.includes(b.name.toLowerCase());
+        return (
+          Number(bLlama) - Number(aLlama) || b.cpu + b.mem - (a.cpu + a.mem)
+        );
+      })
       .slice(0, 12)
       .map((x) => ({
         pid: x.pid,
         name: x.name,
         cpuPercent: x.cpu,
         memoryPercent: x.mem,
-        command: x.command.slice(0, 500),
+        // Los argumentos suelen contener claves o tokens; nunca se persisten.
+        command: x.name,
       })),
     llama,
   };

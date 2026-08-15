@@ -2,6 +2,7 @@ import type { LlamaSlot, LlamaTelemetry } from "../domain/types.js";
 
 const empty: LlamaTelemetry = {
   reachable: false,
+  healthy: false,
   healthStatus: null,
   healthLatencyMs: null,
   metricsAvailable: false,
@@ -76,14 +77,19 @@ export function normalizeSlots(value: unknown): LlamaSlot[] {
 async function fetchWithTimeout(
   url: string,
   accept: string,
-): Promise<Response | null> {
+): Promise<{ response: Response | null; latencyMs: number | null }> {
+  const started = performance.now();
   try {
-    return await fetch(url, {
+    const response = await fetch(url, {
       headers: { accept },
       signal: AbortSignal.timeout(2000),
     });
+    return {
+      response,
+      latencyMs: Math.round((performance.now() - started) * 10) / 10,
+    };
   } catch {
-    return null;
+    return { response: null, latencyMs: null };
   }
 }
 async function json(response: Response | null): Promise<unknown> {
@@ -96,17 +102,17 @@ async function json(response: Response | null): Promise<unknown> {
 }
 
 export async function collectLlama(baseUrl: string): Promise<LlamaTelemetry> {
-  const started = performance.now();
-  const [health, metricsResponse, slotsResponse, propsResponse] =
+  const [healthResult, metricsResult, slotsResult, propsResult] =
     await Promise.all([
       fetchWithTimeout(`${baseUrl}/health`, "application/json"),
       fetchWithTimeout(`${baseUrl}/metrics`, "text/plain"),
       fetchWithTimeout(`${baseUrl}/slots`, "application/json"),
       fetchWithTimeout(`${baseUrl}/props`, "application/json"),
     ]);
-  const healthLatencyMs = health
-    ? Math.round((performance.now() - started) * 10) / 10
-    : null;
+  const health = healthResult.response;
+  const metricsResponse = metricsResult.response;
+  const slotsResponse = slotsResult.response;
+  const propsResponse = propsResult.response;
   const metrics = metricsResponse?.ok
     ? parsePrometheus(await metricsResponse.text())
     : {};
@@ -130,8 +136,9 @@ export async function collectLlama(baseUrl: string): Promise<LlamaTelemetry> {
   return {
     ...empty,
     reachable: health !== null,
+    healthy: health?.ok === true,
     healthStatus: health?.status ?? null,
-    healthLatencyMs,
+    healthLatencyMs: healthResult.latencyMs,
     metricsAvailable: Object.keys(metrics).length > 0,
     modelPath: typeof props.model_path === "string" ? props.model_path : null,
     modelAlias:

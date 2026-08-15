@@ -12,10 +12,11 @@ Implementación paralela y reorganizada del monitor tipo caja negra. No modifica
 - Incidente automático después de un apagado no limpio.
 - Snapshot completo adjunto a cada incidente.
 - API validada y panel web responsivo.
+- Acceso HTTP limitado a loopback y redes internas, incluso al escuchar en todas las interfaces.
 
 ## Requisitos
 
-- Node.js 20 o posterior.
+- Node.js 20 o 22 LTS. Node 24 no está admitido por la dependencia nativa actual.
 - Build tools de C++ para instalar `better-sqlite3` si npm no dispone de un binario precompilado.
 - Driver NVIDIA con `nvidia-smi` disponible en `PATH`.
 - `llama-server` iniciado con `--metrics --slots` para telemetría completa.
@@ -28,7 +29,7 @@ Set-ExecutionPolicy -Scope Process Bypass
 .\scripts\start-windows.ps1
 ```
 
-Abra [http://127.0.0.1:8788](http://127.0.0.1:8788). La versión Node usa el puerto `8788` para poder ejecutarse junto a la versión Python.
+Abra [http://127.0.0.1:8788](http://127.0.0.1:8788) o use la IP privada del servidor desde otro equipo de la LAN. La versión Node usa el puerto `8788` para poder ejecutarse junto a la versión Python.
 
 Ejemplo de llama.cpp:
 
@@ -72,4 +73,6 @@ public/              Panel sin toolchain de frontend
 tests/               Parsers y normalización
 ```
 
-El panel no tiene autenticación. Mantenga `127.0.0.1` o protéjalo con firewall/reverse proxy; no debe exponerse directamente a Internet.
+El panel no tiene autenticación. Por defecto escucha en todas las interfaces, pero rechaza conexiones cuyo origen no sea loopback, una red privada IPv4, link-local o una dirección local IPv6. La validación usa la IP del socket y no confía en `X-Forwarded-For`. Mantenga igualmente el puerto `8788` bloqueado en el router y el firewall perimetral; un proxy inverso local necesitará su propia restricción de red.
+
+Las líneas de comando completas de los procesos no se almacenan, porque pueden contener claves o tokens. El endpoint de logs lee como máximo 4 MiB desde el final del archivo configurado.

@@ -38,6 +38,7 @@ export interface LlamaSlot {
 
 export interface LlamaTelemetry {
   reachable: boolean;
+  healthy: boolean;
   healthStatus: number | null;
   healthLatencyMs: number | null;
   metricsAvailable: boolean;

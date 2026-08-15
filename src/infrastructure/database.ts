@@ -67,7 +67,13 @@ export class SentinelDatabase {
     return (
       this.db
         .prepare(
-          "SELECT payload FROM samples WHERE recorded_at>=? ORDER BY recorded_at LIMIT ?",
+          `SELECT payload FROM (
+             SELECT id, recorded_at, payload
+             FROM samples
+             WHERE recorded_at >= ?
+             ORDER BY recorded_at DESC, id DESC
+             LIMIT ?
+           ) ORDER BY recorded_at ASC, id ASC`,
         )
         .all(since, limit) as { payload: string }[]
     ).map((x) => parseJson(x.payload));
@@ -147,11 +153,11 @@ export class SentinelDatabase {
       .run(...entries.map(([, v]) => v), id);
     return result.changes > 0;
   }
-  incidents() {
+  incidents(limit = 250) {
     return (
       this.db
-        .prepare("SELECT * FROM incidents ORDER BY created_at DESC")
-        .all() as Record<string, unknown>[]
+        .prepare("SELECT * FROM incidents ORDER BY created_at DESC LIMIT ?")
+        .all(limit) as Record<string, unknown>[]
     ).map((x) => ({ ...x, snapshot: parseJson(String(x.snapshot)) }));
   }
   cleanup(metricHours: number, eventDays: number) {

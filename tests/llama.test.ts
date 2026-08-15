@@ -1,5 +1,11 @@
-import { describe, expect, it } from "vitest";
-import { normalizeSlots, parsePrometheus } from "../src/collectors/llama.js";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import {
+  collectLlama,
+  normalizeSlots,
+  parsePrometheus,
+} from "../src/collectors/llama.js";
+
+afterEach(() => vi.unstubAllGlobals());
 describe("llama.cpp telemetry", () => {
   it("parses current Prometheus names", () => {
     const value = parsePrometheus(
@@ -26,5 +32,20 @@ describe("llama.cpp telemetry", () => {
     expect(
       normalizeSlots([{ n_ctx: 4096, n_past: 1024 }])[0]?.contextUsed,
     ).toBe(1024);
+  });
+  it("distingue un servidor alcanzable de uno saludable", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (url: string) =>
+        url.endsWith("/health")
+          ? new Response("unavailable", { status: 503 })
+          : new Response("not found", { status: 404 }),
+      ),
+    );
+    const telemetry = await collectLlama("http://127.0.0.1:8080");
+    expect(telemetry.reachable).toBe(true);
+    expect(telemetry.healthy).toBe(false);
+    expect(telemetry.healthStatus).toBe(503);
+    expect(telemetry.healthLatencyMs).toBeTypeOf("number");
   });
 });
